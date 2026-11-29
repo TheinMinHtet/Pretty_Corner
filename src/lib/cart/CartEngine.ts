@@ -137,13 +137,9 @@ export function calculatePricing(
   });
 
   // Threshold validation:
-  // For targeted promotions (SINGLE_PRODUCT, CATEGORY), minimumOrderAmount is evaluated
-  // strictly against promoSubtotal.
-  // For ENTIRE_STORE, evaluated against total subtotal.
+  // minimumOrderAmount represents the minimum total order/bag subtotal required to unlock the promo.
   const minOrder = promo?.minimumOrderAmount || 0;
-  const targetType = promo?.targetType || 'ENTIRE_STORE';
-  const thresholdBasis =
-    targetType === 'ENTIRE_STORE' ? subtotal : promoSubtotal;
+  const thresholdBasis = subtotal;
   const satisfiesMinOrder = thresholdBasis >= minOrder;
 
   // Second pass: compute per-line discountAmount & enriched presentation fields
@@ -539,13 +535,13 @@ export function validatePromoCode(
             : `No items in your bag qualify for promo code ${matched.code}. Please add qualifying promotional items to redeem this discount.`,
       };
     }
-    if (matched.minimumOrderAmount && pricingTest.promoSubtotal < matched.minimumOrderAmount) {
+    if (matched.minimumOrderAmount && pricingTest.subtotal < matched.minimumOrderAmount) {
       return {
         success: false,
         message:
           language === 'my'
-            ? `ဤပရိုမိုးရှင်းအတွက် သတ်မှတ်ပစ္စည်း အနည်းဆုံး ${matched.minimumOrderAmount.toLocaleString()} MMK ဖိုး ဝယ်ယူရပါမည်`
-            : `Minimum order amount of ${matched.minimumOrderAmount.toLocaleString()} MMK for qualifying promotional items is required to use code ${matched.code}.`,
+            ? `ဤပရိုမိုးရှင်းကို အသုံးပြုရန် အနည်းဆုံး စုစုပေါင်း ${matched.minimumOrderAmount.toLocaleString()} MMK ဖိုး ဝယ်ယူရပါမည်`
+            : `Minimum order amount of ${matched.minimumOrderAmount.toLocaleString()} MMK is required to use code ${matched.code}.`,
       };
     }
   }

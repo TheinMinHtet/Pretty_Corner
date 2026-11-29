@@ -335,21 +335,24 @@ export async function POST(request: NextRequest) {
         isOutOfStock: Boolean(promoRow.is_out_of_stock),
       };
 
-      // Atomic RPC Quota Increment (Row-Level Lock)
-      const { data: incrementResult, error: rpcErr } = await client.rpc(
-        'increment_promotion_usage',
-        { p_id: promoRow.id }
-      );
-
-      if (rpcErr || !incrementResult) {
-        return NextResponse.json(
-          { error: 'Promotion quota has been exhausted. Please proceed without code.' },
-          { status: 409, headers: corsHeaders() }
+      // Paid-Only Quota: only reserve/increment usage_count immediately if the order starts Paid.
+      // Pending orders validate quota eligibility here and increment once marked Paid in admin.
+      if (String(paymentStatus).toLowerCase() === 'paid') {
+        const { data: incrementResult, error: rpcErr } = await client.rpc(
+          'increment_promotion_usage',
+          { p_id: promoRow.id }
         );
-      }
 
-      // Set rollback pointer in case subsequent insert fails
-      promoToRollback = promoRow.id;
+        if (rpcErr || !incrementResult) {
+          return NextResponse.json(
+            { error: 'Promotion quota has been exhausted. Please proceed without code.' },
+            { status: 409, headers: corsHeaders() }
+          );
+        }
+
+        // Set rollback pointer in case subsequent insert fails
+        promoToRollback = promoRow.id;
+      }
     }
 
     // 4. Re-calculate Pricing Server-Side with Full Catalog Awareness
@@ -380,16 +383,24 @@ export async function POST(request: NextRequest) {
     promoDiscount = pricing.discountAmount;
     const finalTotal = pricing.grandTotal;
 
-    // Check minimum order amount if promo was applied
-    const promoBasis =
-      matchedPromo?.targetType === 'ENTIRE_STORE'
-        ? pricing.subtotal
-        : pricing.promoSubtotal;
+    // Check target eligibility first, then minimum order subtotal against full bag subtotal
+    if (matchedPromo && pricing.promoSubtotal <= 0) {
+      if (promoToRollback) {
+        await client.rpc('decrement_promotion_usage', { p_id: promoToRollback });
+        promoToRollback = null;
+      }
+      return NextResponse.json(
+        {
+          error: `No items in your bag qualify for promo code ${matchedPromo.code}. Please add qualifying promotional items to redeem this discount.`,
+        },
+        { status: 400, headers: corsHeaders() }
+      );
+    }
 
     if (
       matchedPromo &&
       matchedPromo.minimumOrderAmount &&
-      promoBasis < matchedPromo.minimumOrderAmount
+      pricing.subtotal < matchedPromo.minimumOrderAmount
     ) {
       if (promoToRollback) {
         await client.rpc('decrement_promotion_usage', { p_id: promoToRollback });
@@ -397,7 +408,7 @@ export async function POST(request: NextRequest) {
       }
       return NextResponse.json(
         {
-          error: `Minimum order amount of ${matchedPromo.minimumOrderAmount.toLocaleString()} MMK for qualifying promotional items is required to use promo code ${matchedPromo.code}.`,
+          error: `Minimum order amount of ${matchedPromo.minimumOrderAmount.toLocaleString()} MMK is required to use promo code ${matchedPromo.code}.`,
         },
         { status: 400, headers: corsHeaders() }
       );
@@ -426,6 +437,7 @@ export async function POST(request: NextRequest) {
         payment_slip_url: null,
         promo_code: matchedPromo?.code || null,
         discount_amount: promoDiscount,
+        promo_quota_counted: Boolean(promoToRollback),
       })
       .select()
       .single();

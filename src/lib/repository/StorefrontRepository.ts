@@ -481,6 +481,9 @@ export class HttpAndSupabaseRepositoryAdapter implements StorefrontRepository {
               updated_at: new Date().toISOString(),
             })
             .eq('id', cleanId);
+
+          // Atomically sync promotion quota (e.g., Mobile Banking turning Paid increments +1 once)
+          await client.rpc('sync_order_promotion_quota', { p_order_id: cleanId });
         } catch (err) {
           console.warn('Failed to update order payment in Supabase:', err);
         }
