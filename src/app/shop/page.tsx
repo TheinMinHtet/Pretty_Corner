@@ -23,7 +23,7 @@ const ProductCardStepper = dynamic(() => import('@/components/ProductCardStepper
 
 function ShopContent() {
   const searchParams = useSearchParams();
-  const { products, productsLoading, promotions, t, language } = useStore();
+  const { products, productsLoading, promotions, activeCategorySlugs, t, language } = useStore();
 
   const categoryParam = searchParams.get('category') || 'all';
   const queryParam = searchParams.get('q') || '';
@@ -182,13 +182,18 @@ function ShopContent() {
       },
     ];
 
+    const activeSlugSet = activeCategorySlugs ? new Set(activeCategorySlugs) : null;
+    const filteredStatic = activeSlugSet
+      ? staticCats.filter((c) => c.id === 'all' || activeSlugSet.has(c.id))
+      : staticCats;
+
     // Discover any additional categories dynamically created by admin
-    const knownSlugs = new Set(staticCats.map((c) => c.id));
+    const knownSlugs = new Set(filteredStatic.map((c) => c.id));
     const dynamicCats: typeof staticCats = [];
 
     products.forEach((p) => {
       const catSlug = (p.category || '').trim().toLowerCase();
-      if (catSlug && !knownSlugs.has(catSlug)) {
+      if (catSlug && !knownSlugs.has(catSlug) && (!activeSlugSet || activeSlugSet.has(catSlug))) {
         knownSlugs.add(catSlug);
         const displayName = p.subcategory || (catSlug.charAt(0).toUpperCase() + catSlug.slice(1));
         dynamicCats.push({
@@ -201,8 +206,8 @@ function ShopContent() {
       }
     });
 
-    return [...staticCats, ...dynamicCats];
-  }, [products, t, language]);
+    return [...filteredStatic, ...dynamicCats];
+  }, [products, activeCategorySlugs, t, language]);
 
   const visibleCategories = useMemo(() => {
     const top5 = categoriesList.slice(0, 5);

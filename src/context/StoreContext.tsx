@@ -4,7 +4,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { Product, CartItem, Order, TownshipOption, Promotion, SocialChannel, SocialLinksMap } from '@/lib/types';
 import { MOCK_TOWNSHIPS, DEFAULT_PROMOTIONS } from '@/lib/mockData';
 import { translations, Language, TranslationSchema } from '@/lib/translations';
-import { getStorefrontRepository } from '@/lib/repository/StorefrontRepository';
+import { getStorefrontRepository, StorefrontCategory } from '@/lib/repository/StorefrontRepository';
 import {
   addCartItem,
   updateCartItemQuantity,
@@ -35,6 +35,8 @@ interface StoreContextType {
   t: TranslationSchema;
   products: Product[];
   productsLoading: boolean;
+  categories: StorefrontCategory[];
+  activeCategorySlugs: string[] | null;
   refreshProducts: (options?: { silent?: boolean }) => Promise<void>;
   refreshProductsSilently: () => Promise<void>;
   promotions: Promotion[];
@@ -88,6 +90,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<Language>('en');
   const [products, setProducts] = useState<Product[]>([]);
   const [productsLoading, setProductsLoading] = useState(true);
+  const [categories, setCategories] = useState<StorefrontCategory[]>([]);
+  const [activeCategorySlugs, setActiveCategorySlugs] = useState<string[] | null>(null);
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [promotionsLoading, setPromotionsLoading] = useState(true);
   const [socialChannels, setSocialChannels] = useState<SocialChannel[]>([]);
@@ -228,14 +232,31 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, [repo, applyFetchedProducts]);
 
+  const refreshCategories = useCallback(async () => {
+    try {
+      const fetched = await repo.getCategories();
+      if (Array.isArray(fetched) && fetched.length > 0) {
+        setCategories(fetched);
+        setActiveCategorySlugs(
+          fetched
+            .filter((c) => c.active !== false)
+            .map((c) => c.slug.trim().toLowerCase())
+            .filter(Boolean)
+        );
+      }
+    } catch (err) {
+      console.warn('Failed to load categories:', err);
+    }
+  }, [repo]);
+
   const refreshProductsSilently = useCallback(async () => {
     try {
-      const fetched = await repo.getProducts();
+      const [fetched] = await Promise.all([repo.getProducts(), refreshCategories()]);
       applyFetchedProducts(fetched);
     } catch (err) {
       console.warn('Failed to refresh products:', err);
     }
-  }, [repo, applyFetchedProducts]);
+  }, [repo, applyFetchedProducts, refreshCategories]);
 
   const refreshSocialChannels = useCallback(async () => {
     try {
@@ -260,6 +281,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let ignore = false;
+    void refreshCategories();
     repo.getProducts()
       .then((fetched) => {
         if (!ignore) {
@@ -646,6 +668,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         t,
         products,
         productsLoading,
+        categories,
+        activeCategorySlugs,
         refreshProducts,
         refreshProductsSilently,
         promotions,
