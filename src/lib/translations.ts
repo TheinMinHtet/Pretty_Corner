@@ -62,6 +62,16 @@ export type TranslationSchema = Record<
   | 'addBtn'
   | 'addToBag'
   | 'addedToBag'
+  | 'inStockLabel'
+  | 'outOfStock'
+  | 'soldOutBtn'
+  | 'outOfStockBagNotice'
+  | 'removeOutOfStockToCheckout'
+  | 'onlyLeftInStock'
+  | 'alreadyInBagLimit'
+  | 'cartAvailabilityBannerTitle'
+  | 'cartQtyAdjustedDetail'
+  | 'cartItemUnavailableDetail'
   | 'back'
   | 'backToShop'
   | 'backToShopping'
@@ -268,6 +278,16 @@ export const translations: Record<Language, TranslationSchema> = {
     addBtn: '+ Add',
     addToBag: 'Add to Bag',
     addedToBag: 'Added to bag',
+    inStockLabel: 'In stock',
+    outOfStock: 'Out of stock',
+    soldOutBtn: 'Out of Stock',
+    outOfStockBagNotice: 'Some items in your bag are currently out of stock. Please remove them to proceed.',
+    removeOutOfStockToCheckout: 'Remove out-of-stock items before checkout',
+    onlyLeftInStock: 'Only {count} left in stock.',
+    alreadyInBagLimit: '({count} already in your bag)',
+    cartAvailabilityBannerTitle: 'Some items in your cart have changed due to availability.',
+    cartQtyAdjustedDetail: 'Adjusted from {from} to {to} (only {stock} left in stock)',
+    cartItemUnavailableDetail: 'Currently out of stock — please remove before checkout',
 
     // Product Details View
     back: 'Back',
@@ -419,9 +439,9 @@ export const translations: Record<Language, TranslationSchema> = {
     // Navigation & Tabs
     navHome: 'ပင်မ',
     navShop: 'ပစ္စည်းများ',
-    navReceipt: 'ပြေစာကြည့်ရန်',
+    navReceipt: 'ပြေစာ',
     navContact: 'ဆက်သွယ်ရန်',
-    navBag: 'စျေးဝယ်အိတ်',
+    navBag: 'အိတ်',
 
     // Hero Section
     heroBadge: 'စိတ်တိုင်းကျလှပစေမယ့် သီးသန့်ထောင့်စွန်းလေး',
@@ -439,19 +459,19 @@ export const translations: Record<Language, TranslationSchema> = {
     shopMore: 'ထပ်မံကြည့်ရှုရန်',
     exploreFullCollection: 'ဆိုင်ရှိ ပစ္စည်းအားလုံးကို ကြည့်ရှုရန်',
     storeLocationBadge: 'အွန်လိုင်းနှင့် ဆိုင်အရောက် ဝယ်ယူမှု',
-    storeLocationHeading: 'ဆိုင်သို့ လူကိုယ်တိုင် လာရောက်လေ့လာနိုင်သလို၊ အွန်လိုင်းမှလည်း အလွယ်တကူ မှာယူနိုင်ပါသည်',
+    storeLocationHeading: 'ဆိုင်သို့ အချိန်မရွေး လာရောက်ဖို့ ကြိုဆိုပါတယ်။',
     storeLocationDescription: 'မိမိနှစ်သက်ရာ အလှကုန်နှင့် လူသုံးကုန်ပစ္စည်းများကို အိမ်အရောက်ပို့စနစ်ဖြင့် မှာယူနိုင်ပြီး၊ ဆိုင်လိပ်စာနှင့် အသေးစိတ်ကို ဆက်သွယ်ရန်စာမျက်နှာတွင် ကြည့်ရှုနိုင်ပါသည်။',
     inStockOnly: 'ပစ္စည်းအသင့်ရှိ',
     freeDeliveryBadge: 'မြန်မာတစ်နိုင်ငံလုံး အိမ်ရောက်ပို့ဆောင်ပေးပါသည်',
 
     // Categories
-    catAll: 'အားလုံး',
-    catElectrical: 'အီလက်ထရောနစ်နှင့် ဂက်ဂျက်',
-    catSkincare: 'အသားအရေထိန်းသိမ်း',
-    catMakeup: 'မိတ်ကပ်',
-    catLifestyle: 'လူနေမှုအသုံးအဆောင်',
-    catLenses: 'မျက်ကပ်မှန်',
-    catMore: 'အခြားအသုံးအဆောင်',
+    catAll: 'All Products',
+    catElectrical: 'Electrical & Gadgets',
+    catSkincare: 'Skincare',
+    catMakeup: 'Makeup',
+    catLifestyle: 'Lifestyle & Variety',
+    catLenses: 'Contact Lenses',
+    catMore: 'Accessories & More',
     moreCategories: '+ အခြားအမျိုးအစားများ',
     allCategories: 'အမျိုးအစားအားလုံး',
     selectCategoryToView: 'ကြည့်ရှုလိုသည့် အမျိုးအစားကို ရွေးချယ်ပါ',
@@ -485,6 +505,16 @@ export const translations: Record<Language, TranslationSchema> = {
     addBtn: '+ ထည့်မည်',
     addToBag: 'အိတ်ထဲထည့်မည်',
     addedToBag: 'အိတ်ထဲထည့်ပြီးပါပြီ',
+    inStockLabel: 'ပစ္စည်းအသင့်ရှိသည်',
+    outOfStock: 'ပစ္စည်းကုန်နေသည်',
+    soldOutBtn: 'ပစ္စည်းကုန်',
+    outOfStockBagNotice: 'သင့်စျေးဝယ်အိတ်ထဲတွင် ပစ္စည်းကုန်နေသော အရာများ ပါဝင်နေပါသည်။ ငွေရှင်းရန် ၎င်းတို့ကို ဖယ်ရှားပေးပါ။',
+    removeOutOfStockToCheckout: 'ငွေမရှင်းမီ ပစ္စည်းကုန်နေသည်များကို ဖယ်ရှားပေးပါ',
+    onlyLeftInStock: 'လက်ကျန် {count} ခုသာ ကျန်ပါတော့သည်။',
+    alreadyInBagLimit: '(စျေးဝယ်အိတ်ထဲတွင် {count} ခု ရှိပြီးသားဖြစ်ပါသည်)',
+    cartAvailabilityBannerTitle: 'ပစ္စည်းလက်ကျန် အပြောင်းအလဲကြောင့် သင့်စျေးဝယ်အိတ်အတွင်းရှိ အချို့ပစ္စည်းများကို ပြင်ဆင်ထားပါသည်။',
+    cartQtyAdjustedDetail: '{from} ခုမှ {to} ခုသို့ လျှော့ချထားပါသည် (လက်ကျန် {stock} ခုသာ ကျန်ရှိသည်)',
+    cartItemUnavailableDetail: 'လက်ရှိ ပစ္စည်းကုန်နေပါသည် — ငွေမရှင်းမီ ဖယ်ရှားပေးပါ',
 
     // Product Details View
     back: 'ရှေ့သို့ပြန်သွားမည်',

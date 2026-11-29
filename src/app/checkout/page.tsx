@@ -12,6 +12,8 @@ const SlideToConfirm = dynamic(() => import('@/components/SlideToConfirm'), { ss
 import { validatePhoneNumber } from '@/lib/validation';
 import { getAddressResolver } from '@/lib/location/MyanmarAddressResolver';
 import { CheckoutMapSkeleton, CheckoutPageSkeleton } from '@/components/Skeletons';
+import CartAvailabilityBanner from '@/components/CartAvailabilityBanner';
+import { findCatalogProduct, isProductOutOfStock } from '@/lib/cart/CartEngine';
 
 const DeliveryMapPicker = dynamic(() => import('@/components/DeliveryMapPicker'), {
   ssr: false,
@@ -22,6 +24,9 @@ export default function CheckoutPage() {
   const router = useRouter();
   const {
     cart,
+    products,
+    productsLoading,
+    refreshProductsSilently,
     cartCount,
     cartSubtotal,
     discount,
@@ -31,6 +36,7 @@ export default function CheckoutPage() {
     removePromoCode,
     lineItemsPricing,
     pricing,
+    selectedTownship,
     setSelectedTownship,
     createOrder,
     clearCart,
@@ -39,6 +45,13 @@ export default function CheckoutPage() {
     language,
     orders,
   } = useStore();
+
+  const hasOutOfStockItem =
+    !productsLoading &&
+    cart.some((item) => {
+      const catalogProduct = findCatalogProduct(products, item.productId);
+      return Boolean(catalogProduct && isProductOutOfStock(catalogProduct));
+    });
 
   const promoItemsCount = pricing?.promoItemsCount ?? (
     lineItemsPricing
@@ -67,12 +80,13 @@ export default function CheckoutPage() {
   const [promoInput, setPromoInput] = useState('');
   const [promoFeedback, setPromoFeedback] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showCodConfirmModal, setShowCodConfirmModal] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   // Ensure submitting state resets if customer navigates back to checkout
   useEffect(() => {
     setIsSubmitting(false);
-  }, []);
+    void refreshProductsSilently();
+  }, [refreshProductsSilently]);
 
   // Rule 04: Duplicate Prevention - warning on refresh while form is submitting
   useEffect(() => {
@@ -150,6 +164,7 @@ export default function CheckoutPage() {
         phone: phoneNumber.trim(),
         deliveryAddress: streetAddress.trim(),
         coordinates: pinCoords || { lat: 16.8302, lng: 96.1301 },
+        township: selectedTownship?.name,
         landmarkNote: landmarkNote.trim(),
         items: cart,
         subtotal: cartSubtotal,
@@ -163,9 +178,10 @@ export default function CheckoutPage() {
 
       if (isCashOnDelivery) {
         clearCart();
-        setShowCodConfirmModal(false);
+        setShowConfirmModal(false);
         router.push(`/order-confirmation?orderId=${encodeURIComponent(newOrder.id)}`);
       } else {
+        setShowConfirmModal(false);
         router.push(`/payment-pending?orderId=${encodeURIComponent(newOrder.id)}`);
       }
     } catch (err: any) {
@@ -175,13 +191,17 @@ export default function CheckoutPage() {
         (language === 'my' ? 'အော်ဒါတင်ခြင်း မအောင်မြင်ပါ။ ထပ်မံကြိုးစားပေးပါ။' : 'Order placement failed. Please try again.')
       );
       setIsSubmitting(false);
-      setShowCodConfirmModal(false);
+      setShowConfirmModal(false);
     }
   };
 
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
+    if (hasOutOfStockItem) {
+      setFormAlert(t.outOfStockBagNotice);
+      return;
+    }
     const activeEl = typeof document !== 'undefined' ? (document.activeElement as HTMLElement) : null;
     if (activeEl?.getAttribute('data-no-submit') === 'true') {
       return;
@@ -200,13 +220,8 @@ export default function CheckoutPage() {
       return;
     }
 
-    const isCOD = paymentMethod === 'Cash on Delivery';
-    if (isCOD) {
-      // Trigger mobile-first slide to confirm UI
-      setShowCodConfirmModal(true);
-    } else {
-      await processPlaceOrder(false);
-    }
+    // Trigger mobile-first slide to confirm UI for both COD and Mobile Banking
+    setShowConfirmModal(true);
   };
 
   if (!isMounted) {
@@ -274,6 +289,7 @@ export default function CheckoutPage() {
         noValidate
         className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-2"
       >
+        <CartAvailabilityBanner />
         <div className="md:grid md:grid-cols-12 md:gap-10 lg:gap-12 items-start">
           {/* Left Column: Delivery Form & Payment Methods */}
           <div className="md:col-span-7 lg:col-span-8 space-y-5 sm:space-y-6">
@@ -382,7 +398,11 @@ export default function CheckoutPage() {
 
                   {gpsErrorMsg && (
                     <p className="text-[#b73d67] text-[11.5px] font-medium mt-1.5 flex items-center gap-1.5">
-                      <span className="shrink-0">⚠</span>
+                      <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" y1="8" x2="12" y2="12" />
+                        <line x1="12" y1="16" x2="12.01" y2="16" />
+                      </svg>
                       <span>{gpsErrorMsg}</span>
                     </p>
                   )}
@@ -508,7 +528,7 @@ export default function CheckoutPage() {
                           </div>
                           {isDiscounted ? (
                             <span className="text-[10px] text-[#b73d67] font-semibold">
-                              ✨ Promo applied (-{appliedPromo?.discountPercentage}%)
+                              Promo applied (-{appliedPromo?.discountPercentage}%)
                             </span>
                           ) : (
                             appliedPromo && (
@@ -617,6 +637,16 @@ export default function CheckoutPage() {
                 </div>
               </div>
 
+              {/* Out-of-stock guard notice */}
+              {hasOutOfStockItem && (
+                <div className="mt-3.5 p-3 rounded-xl bg-[#fdf2f5] border border-[#f3ccd8] text-[#842a4b] text-[12px] flex flex-col gap-1.5 shadow-xs">
+                  <span className="font-medium leading-relaxed">{t.outOfStockBagNotice}</span>
+                  <Link href="/bag" className="text-[12px] font-bold text-[#b73d67] hover:underline w-fit">
+                    ← {t.viewBag}
+                  </Link>
+                </div>
+              )}
+
               {/* Notification around confirm button */}
               {formAlert && (
                 <div className="mt-3.5 p-3 rounded-xl bg-[#fdf2f5] border border-[#f3ccd8] text-[#842a4b] text-[12px] flex items-center justify-between gap-2 shadow-xs animate-in fade-in duration-200">
@@ -637,10 +667,16 @@ export default function CheckoutPage() {
               {/* Place Order CTA Button */}
               <button
                 type="submit"
-                disabled={isSubmitting}
-                className={`w-full ${formAlert ? 'mt-3' : 'mt-5'} h-[50px] bg-[#b73d67] text-white rounded-[10px] font-bold text-[15px] hover:bg-[#a33259] active:scale-[0.98] transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer whitespace-nowrap disabled:opacity-75`}
+                disabled={isSubmitting || hasOutOfStockItem}
+                className={`w-full ${formAlert || hasOutOfStockItem ? 'mt-3' : 'mt-5'} h-[50px] rounded-[10px] font-bold text-[15px] transition-all flex items-center justify-center gap-2 whitespace-nowrap ${
+                  hasOutOfStockItem
+                    ? 'bg-[#ebe3e6] text-[#8a7880] border border-[#dfd3d8] cursor-not-allowed shadow-none'
+                    : 'bg-[#b73d67] text-white hover:bg-[#a33259] active:scale-[0.98] shadow-sm cursor-pointer disabled:opacity-75'
+                }`}
               >
-                {isSubmitting ? (
+                {hasOutOfStockItem ? (
+                  <span>{t.outOfStock}</span>
+                ) : isSubmitting ? (
                   <>
                     <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                     <span>{language === 'my' ? 'လုပ်ဆောင်နေပါသည်...' : 'Processing...'}</span>
@@ -665,21 +701,38 @@ export default function CheckoutPage() {
         </div>
       </form>
 
-      {/* Mobile-first draggable confirmation modal for COD */}
-      {showCodConfirmModal && (
+      {/* Mobile-first draggable confirmation modal for COD and Mobile Banking */}
+      {showConfirmModal && (
         <SlideToConfirm
           amount={grandTotal}
           currency="MMK"
-          title="ORDER CONFIRMATION"
-          subtitle="Total amount (Cash on Delivery)"
-          promptText="Slide to confirm order"
-          cancelText="Cancel"
+          title={
+            language === 'my'
+              ? (paymentMethod === 'Cash on Delivery' ? 'အော်ဒါ အတည်ပြုချက်' : 'ငွေပေးချေမှု အတည်ပြုချက်')
+              : (paymentMethod === 'Cash on Delivery' ? 'ORDER CONFIRMATION' : 'PAYMENT CONFIRMATION')
+          }
+          subtitle={
+            paymentMethod === 'Cash on Delivery'
+              ? (language === 'my' ? 'ကျသင့်ငွေ (ပစ္စည်းရောက်မှငွေချေ)' : 'Total amount (Cash on Delivery)')
+              : (language === 'my' ? 'ကျသင့်ငွေ (မိုဘိုင်းဘဏ်ငွေပေးချေမှု)' : 'Total amount (Mobile Banking MMQR)')
+          }
+          promptText={
+            paymentMethod === 'Cash on Delivery'
+              ? (language === 'my' ? 'အတည်ပြုရန် ညာဘက်ဆွဲပါ' : 'Slide to confirm order')
+              : (language === 'my' ? 'ငွေပေးချေရန် ညာဘက်ဆွဲပါ' : 'Slide to proceed to payment')
+          }
+          customerName={customerName.trim()}
+          phone={phoneNumber.trim()}
+          address={streetAddress.trim()}
+          landmarkNote={landmarkNote.trim() || undefined}
+          cancelText={t.cancel}
           isSubmitting={isSubmitting}
           onConfirm={async () => {
-            await processPlaceOrder(true);
+            const isCOD = paymentMethod === 'Cash on Delivery';
+            await processPlaceOrder(isCOD);
           }}
           onCancel={() => {
-            setShowCodConfirmModal(false);
+            setShowConfirmModal(false);
           }}
         />
       )}

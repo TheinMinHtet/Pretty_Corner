@@ -8,6 +8,7 @@ import { useStore } from '@/context/StoreContext';
 import HeroBannerSlider from '@/components/HeroBannerSlider';
 import LazyImage from '@/components/LazyImage';
 import { ProductGridSkeleton } from '@/components/Skeletons';
+import { isProductOutOfStock } from '@/lib/cart/CartEngine';
 
 const CategoryModal = dynamic(() => import('@/components/CategoryModal'), { ssr: false });
 
@@ -112,7 +113,13 @@ export default function HomePage() {
       {/* 4. Categories - Responsive Container */}
       <section className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-5 sm:pt-8 pb-3">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="font-serif text-[20px] sm:text-[28px] font-medium text-[#38262e]">
+          <h3
+            className={`font-serif font-medium text-[#38262e] ${
+              language === 'my'
+                ? 'text-[15.5px] sm:text-[21px]'
+                : 'text-[20px] sm:text-[28px]'
+            }`}
+          >
             {t.exploreByCategory}
           </h3>
           <button
@@ -144,7 +151,13 @@ export default function HomePage() {
       <section className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-6 sm:pb-8">
         <div className="flex items-center justify-between gap-2.5 mb-3.5 sm:mb-5">
           <div className="min-w-0">
-            <h3 className="font-serif text-[19px] sm:text-[32px] font-medium text-[#38262e] leading-tight">
+            <h3
+              className={`font-serif font-medium text-[#38262e] leading-tight ${
+                language === 'my'
+                  ? 'text-[15px] sm:text-[22.5px]'
+                  : 'text-[19px] sm:text-[32px]'
+              }`}
+            >
               {t.topPicksTitle}
             </h3>
           </div>
@@ -162,6 +175,7 @@ export default function HomePage() {
         ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-4 lg:gap-6">
           {displayedProducts.map((product) => {
+            const outOfStock = isProductOutOfStock(product);
             return (
               <div key={product.id} className="flex flex-col group">
                 <div className="relative w-full h-[160px] sm:h-[230px] md:h-[260px] lg:h-[280px] bg-[#f9f5f7] rounded-[10px] sm:rounded-[12px] overflow-hidden">
@@ -171,15 +185,23 @@ export default function HomePage() {
                       alt={product.name}
                       fill
                       sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                      className="object-cover group-hover:scale-105 transition-transform duration-300"
+                      className={`object-cover transition-transform duration-300 ${
+                        outOfStock ? 'opacity-70 grayscale-[20%]' : 'group-hover:scale-105'
+                      }`}
                     />
                   </Link>
 
-                  {/* Badge */}
-                  {product.badge && (
-                    <span className="absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 bg-white text-[#b73d67] text-[9px] sm:text-[11px] font-bold px-1.5 sm:px-2.5 py-0.5 rounded-[4px] sm:rounded-[5px] shadow-sm select-none">
-                      {product.badge}
+                  {/* Stock Status / Editorial Badge */}
+                  {outOfStock ? (
+                    <span className="absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 bg-[#38262e]/90 text-white text-[9px] sm:text-[11px] font-bold px-1.5 sm:px-2.5 py-0.5 rounded-[4px] sm:rounded-[5px] shadow-sm select-none">
+                      {t.outOfStock}
                     </span>
+                  ) : (
+                    product.badge && (
+                      <span className="absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 bg-white text-[#b73d67] text-[9px] sm:text-[11px] font-bold px-1.5 sm:px-2.5 py-0.5 rounded-[4px] sm:rounded-[5px] shadow-sm select-none">
+                        {product.badge}
+                      </span>
+                    )
                   )}
                 </div>
 
@@ -199,7 +221,7 @@ export default function HomePage() {
                     <p className="text-[12px] sm:text-[15px] font-bold text-[#b73d67] whitespace-nowrap leading-none">
                       {product.price.toLocaleString()} <span className="text-[9.5px] sm:text-[11px] font-medium">MMK</span>
                     </p>
-                    <ProductCardStepper productId={product.id} />
+                    <ProductCardStepper productId={product.id} isOutOfStock={outOfStock} />
                   </div>
                 </div>
               </div>
@@ -235,17 +257,17 @@ export default function HomePage() {
           </div>
 
           {/* Right Side Content */}
-          <div className="w-full md:w-auto md:max-w-md flex flex-col justify-center items-start gap-3">
-            <div>
-              <span className="inline-block text-[10.5px] min-[380px]:text-[11px] font-bold text-[#b73d67] bg-white/90 px-2.5 py-0.5 rounded-full border border-[#eedfe5] mb-2">
-                {t.storeLocationBadge}
-              </span>
-              <h4 className="font-serif text-[18px] min-[380px]:text-[20px] sm:text-[24px] font-medium leading-[1.48] text-[#38262e]">
+          <div className="w-full md:w-auto md:max-w-md flex flex-col justify-center items-center text-center gap-3">
+            <div className="w-full text-center">
+              <h4
+                className={`font-serif font-medium leading-[1.48] text-[#38262e] text-center ${
+                  language === 'my'
+                    ? 'text-[14px] min-[380px]:text-[15.5px] sm:text-[18px]'
+                    : 'text-[18px] min-[380px]:text-[20px] sm:text-[24px]'
+                }`}
+              >
                 {t.storeLocationHeading}
               </h4>
-              <p className="text-[12.5px] min-[380px]:text-[13px] sm:text-[14px] text-[#7a6870] leading-[1.82] mt-2.5 sm:mt-3 max-w-prose">
-                {t.storeLocationDescription}
-              </p>
             </div>
           </div>
         </div>

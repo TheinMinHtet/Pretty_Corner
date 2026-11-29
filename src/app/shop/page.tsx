@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { useStore } from '@/context/StoreContext';
 import LazyImage from '@/components/LazyImage';
 import { ProductGridSkeleton, ShopPageSkeleton } from '@/components/Skeletons';
+import { isProductOutOfStock } from '@/lib/cart/CartEngine';
 
 const CategoryModal = dynamic(() => import('@/components/CategoryModal'), { ssr: false });
 const ShopFilterModal = dynamic(() => import('@/components/ShopFilterModal'), { ssr: false });
@@ -229,19 +230,19 @@ function ShopContent() {
     }
     switch (activeCategory) {
       case 'electrical':
-        return language === 'my' ? 'အီလက်ထရောနစ်နှင့် စမတ်ဂက်ဂျက်များ' : 'Electrical & Smart Gadgets';
+        return 'Electrical & Smart Gadgets';
       case 'skincare':
-        return language === 'my' ? 'အသားအရေထိန်းသိမ်း ပစ္စည်းများ' : 'Skincare Essentials';
+        return 'Skincare Essentials';
       case 'makeup':
-        return language === 'my' ? 'နေ့စဉ်သုံး မိတ်ကပ်ပစ္စည်းများ' : 'Everyday Makeup';
+        return 'Everyday Makeup';
       case 'lifestyle':
-        return language === 'my' ? 'လူနေမှုအသုံးအဆောင် ပစ္စည်းများ' : 'Lifestyle & Variety';
+        return 'Lifestyle & Variety';
       case 'lenses':
-        return language === 'my' ? 'မျက်ကပ်မှန်နှင့် မျက်စိအားဖြည့်ပစ္စည်းများ' : 'Contact Lenses & Eye Care';
+        return 'Contact Lenses & Eye Care';
       case 'more':
-        return language === 'my' ? 'အခြား အလှပြင်အသုံးအဆောင်များ' : 'Accessories & More';
+        return 'Accessories & More';
       default:
-        return language === 'my' ? 'ကုန်ပစ္စည်းများ အားလုံး' : 'The Variety Corner';
+        return t.catAll;
     }
   };
 
@@ -266,7 +267,7 @@ function ShopContent() {
       case 'more':
         return language === 'my' ? 'ပိုးသားအသုံးအဆောင်နှင့် အလှပြင်ကိရိယာများ' : 'Pure mulberry silk scrunchies, cosmetic tools & everyday add-ons.';
       default:
-        return language === 'my' ? 'အရည်အသွေးမြင့် အလှကုန်၊ မိတ်ကပ်၊ အီလက်ထရောနစ်နှင့် နေ့စဉ်သုံးပစ္စည်းများကို စုံလင်စွာ ရွေးချယ်နိုင်ပါသည်။' : 'From genuine skincare & makeup to smart electrical gadgets and variety essentials.';
+        return '';
     }
   };
 
@@ -316,7 +317,7 @@ function ShopContent() {
         }
 
         // 4. In Stock and Max Price
-        if (inStockOnly && !p.inStock) {
+        if (inStockOnly && isProductOutOfStock(p)) {
           return false;
         }
         if (userAdjustedPrice && p.price > maxPrice) {
@@ -382,9 +383,11 @@ function ShopContent() {
             }`}>
               {getCategoryTitle()}
             </h1>
-            <p className="font-sans text-[12.5px] sm:text-[14px] text-[#7a6870] mt-2.5 sm:mt-3 max-w-xl leading-[1.82]">
-              {getCategorySubtitle()}
-            </p>
+            {getCategorySubtitle() ? (
+              <p className="font-sans text-[12.5px] sm:text-[14px] text-[#7a6870] mt-1 sm:mt-1.5 max-w-xl leading-[1.82]">
+                {getCategorySubtitle()}
+              </p>
+            ) : null}
           </div>
 
           {/* Search Bar */}
@@ -469,7 +472,7 @@ function ShopContent() {
 
             {isPromoFiltered && (
               <span className="inline-flex items-center gap-1.5 bg-[#fceef2] text-[#b73d67] text-[12px] font-bold px-3 py-1 rounded-full border border-[#f5d9e3] shadow-2xs">
-                <span>✨ {promoBadgeLabel} ({filteredProducts.length} {filteredProducts.length === 1 ? (t.productCountSingular || 'item') : (t.productsCount || 'items')})</span>
+                <span>{promoBadgeLabel} ({filteredProducts.length} {filteredProducts.length === 1 ? (t.productCountSingular || 'item') : (t.productsCount || 'items')})</span>
                 <button
                   type="button"
                   onClick={clearPromoFilter}
@@ -582,6 +585,7 @@ function ShopContent() {
         ) : filteredProducts.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-4 lg:gap-6 mt-4 sm:mt-6">
             {filteredProducts.map((product) => {
+              const outOfStock = isProductOutOfStock(product);
               return (
                 <div key={product.id} className="flex flex-col group">
                   <div className="relative w-full h-[160px] sm:h-[230px] md:h-[260px] lg:h-[280px] bg-[#f9f5f7] rounded-[10px] sm:rounded-[12px] overflow-hidden">
@@ -591,15 +595,23 @@ function ShopContent() {
                         alt={product.name}
                         fill
                         sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                        className="object-cover group-hover:scale-105 transition-transform duration-300"
+                        className={`object-cover transition-transform duration-300 ${
+                          outOfStock ? 'opacity-70 grayscale-[20%]' : 'group-hover:scale-105'
+                        }`}
                       />
                     </Link>
 
-                    {/* Badge */}
-                    {product.badge && (
-                      <span className="absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 bg-white text-[#b73d67] text-[9px] sm:text-[11px] font-bold px-1.5 sm:px-2.5 py-0.5 rounded-[4px] sm:rounded-[5px] shadow-sm select-none">
-                        {product.badge}
+                    {/* Stock Status / Editorial Badge */}
+                    {outOfStock ? (
+                      <span className="absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 bg-[#38262e]/90 text-white text-[9px] sm:text-[11px] font-bold px-1.5 sm:px-2.5 py-0.5 rounded-[4px] sm:rounded-[5px] shadow-sm select-none">
+                        {t.outOfStock}
                       </span>
+                    ) : (
+                      product.badge && (
+                        <span className="absolute top-1.5 left-1.5 sm:top-2.5 sm:left-2.5 bg-white text-[#b73d67] text-[9px] sm:text-[11px] font-bold px-1.5 sm:px-2.5 py-0.5 rounded-[4px] sm:rounded-[5px] shadow-sm select-none">
+                          {product.badge}
+                        </span>
+                      )
                     )}
                   </div>
 
@@ -619,7 +631,7 @@ function ShopContent() {
                       <p className="text-[12px] sm:text-[15px] font-bold text-[#b73d67] whitespace-nowrap leading-none">
                         {product.price.toLocaleString()} <span className="text-[9.5px] sm:text-[11px] font-medium">MMK</span>
                       </p>
-                      <ProductCardStepper productId={product.id} />
+                      <ProductCardStepper productId={product.id} isOutOfStock={outOfStock} />
                     </div>
                   </div>
                 </div>

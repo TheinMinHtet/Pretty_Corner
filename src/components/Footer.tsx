@@ -5,83 +5,31 @@ import Link from 'next/link';
 import { useStore } from '@/context/StoreContext';
 
 export default function Footer({ hasBottomNav = false }: { hasBottomNav?: boolean }) {
-  const { t, socialLinks } = useStore();
+  const { t, socialLinks, language } = useStore();
   const facebookUrl = socialLinks?.facebook || 'https://facebook.com/prettycornermm';
   const tiktokUrl = socialLinks?.tiktok || 'https://www.tiktok.com/@prettycorner';
 
   return (
     <footer className="w-full bg-[#fdfafb] border-t border-[#eedfe5] mt-auto">
-      {/* 1. Main Footer Grid: Classic 3 columns (Left: Brand, Middle: Customer Care, Right: Payment & Delivery) */}
-      <div className="max-w-6xl mx-auto px-3.5 min-[380px]:px-5 sm:px-6 lg:px-8 pt-4 sm:pt-7 lg:pt-9 pb-4 sm:pb-7">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-7 lg:gap-10 items-start">
-          {/* Column 1: Brand */}
-          <div className="col-span-2 md:col-span-1 flex flex-col items-center md:items-start text-center md:text-left self-center md:self-start py-2 md:py-0">
-            <Link href="/" className="inline-block group text-center md:text-left">
+      {/* 1. Main Footer Grid: Balanced layout with Customer Care & Payment side-by-side and centered on mobile */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-7 sm:pt-9 pb-6 sm:pb-8">
+        <div className="flex flex-col md:grid md:grid-cols-3 gap-6 sm:gap-8 lg:gap-12 items-start">
+          {/* Column 1: Brand & Follow Us (Full-width on mobile, 1 col on desktop) */}
+          <div className="w-full md:col-span-1 flex flex-col items-center sm:items-start text-center sm:text-left">
+            <Link href="/" className="inline-block group">
               <span className="font-serif text-[24px] sm:text-[28px] lg:text-[30px] font-medium text-[#38262e] tracking-tight group-hover:text-[#b73d67] transition-colors">
                 {t.brandName}
               </span>
             </Link>
-            <p className="text-[12px] sm:text-[13px] text-[#7a6870] mt-2.5 leading-[1.82]">
+            <p className="text-[12px] sm:text-[13px] text-[#7a6870] mt-2 leading-relaxed max-w-xs sm:max-w-none">
               {t.footerDescription}
             </p>
-          </div>
-
-          {/* Column 2: Customer Care */}
-          <div className="col-span-1">
-            <h4 className="font-serif text-[15px] sm:text-[17px] font-semibold text-[#38262e] mb-2 sm:mb-3 tracking-tight">
-              {t.customerCare}
-            </h4>
-            <ul className="space-y-1.5 sm:space-y-2 text-[12px] sm:text-[13px] text-[#7a6870] leading-snug">
-              <li>
-                <Link href="/about" className="hover:text-[#b73d67] transition-colors inline-block">
-                  {t.aboutUs}
-                </Link>
-              </li>
-              <li>
-                <Link href="/faq" className="hover:text-[#b73d67] transition-colors inline-block">
-                  {t.faqs}
-                </Link>
-              </li>
-              <li>
-                <Link href="/policies/terms" className="hover:text-[#b73d67] transition-colors inline-block">
-                  {t.termsAndConditions}
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Column 3: Payment & Delivery */}
-          <div className="col-span-1">
-            <h4 className="font-serif text-[15px] sm:text-[17px] font-semibold text-[#38262e] mb-1.5 sm:mb-2 tracking-tight">
-              {t.paymentAndDelivery}
-            </h4>
-            <p className="text-[12px] sm:text-[13px] text-[#7a6870] leading-[1.82] mt-2 mb-2.5">
-              {t.doorstepDelivery}
-            </p>
-            <div className="flex flex-col min-[360px]:flex-row flex-wrap gap-1.5 min-[360px]:gap-2 text-[11px] sm:text-[12px] font-medium text-[#38262e]">
-              <span className="bg-white border border-[#eedfe5] px-2 py-0.5 min-[380px]:px-2.5 min-[380px]:py-1 rounded-[6px] shadow-2xs inline-block w-fit text-[10.5px] min-[380px]:text-[11.5px]">
-                {t.mobileBanking}
-              </span>
-              <span className="bg-white border border-[#eedfe5] px-2 py-0.5 min-[380px]:px-2.5 min-[380px]:py-1 rounded-[6px] shadow-2xs inline-block w-fit text-[10.5px] min-[380px]:text-[11.5px]">
-                {t.cod}
-              </span>
-            </div>
-          </div>
-
-          {/* Column 4: Follow Us */}
-          <div className="col-span-2 md:col-span-1 pt-3 md:pt-0 border-t md:border-t-0 border-[#eedfe5]/60 flex flex-col items-center md:items-start text-center md:text-left">
-            <h4 className="font-serif text-[15px] sm:text-[17px] font-semibold text-[#38262e] mb-1.5 sm:mb-2 tracking-tight">
-              {t.followUs}
-            </h4>
-            <p className="text-[12px] sm:text-[13px] text-[#7a6870] leading-[1.82] mt-2 mb-2.5 max-w-xs">
-              {t.followUsDesc}
-            </p>
-            <div className="flex items-center gap-2 text-[11.5px] sm:text-[12px] font-medium text-[#38262e]">
+            <div className="flex items-center gap-2.5 text-[12px] font-medium text-[#38262e] mt-3.5 sm:mt-4">
               <a
                 href={facebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-white border border-[#eedfe5] hover:border-[#1877f2] hover:text-[#1877f2] px-2.5 py-1 rounded-[6px] shadow-2xs inline-flex items-center gap-1.5 transition-all cursor-pointer group"
+                className="bg-white border border-[#eedfe5] hover:border-[#1877f2] hover:text-[#1877f2] px-2.5 sm:px-3 py-1.5 rounded-lg shadow-2xs inline-flex items-center gap-1.5 transition-all cursor-pointer group text-[11.5px] sm:text-[12px]"
                 title="Follow us on Facebook"
               >
                 <svg className="w-3.5 h-3.5 fill-[#1877f2]" viewBox="0 0 24 24">
@@ -94,7 +42,7 @@ export default function Footer({ hasBottomNav = false }: { hasBottomNav?: boolea
                 href={tiktokUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-white border border-[#eedfe5] hover:border-[#000000] hover:text-[#000000] px-2.5 py-1 rounded-[6px] shadow-2xs inline-flex items-center gap-1.5 transition-all cursor-pointer group"
+                className="bg-white border border-[#eedfe5] hover:border-[#000000] hover:text-[#000000] px-2.5 sm:px-3 py-1.5 rounded-lg shadow-2xs inline-flex items-center gap-1.5 transition-all cursor-pointer group text-[11.5px] sm:text-[12px]"
                 title="Follow us on TikTok"
               >
                 <svg className="w-3.5 h-3.5 fill-[#000000]" viewBox="0 0 24 24">
@@ -104,12 +52,68 @@ export default function Footer({ hasBottomNav = false }: { hasBottomNav?: boolea
               </a>
             </div>
           </div>
+
+          {/* Columns 2 & 3: Grouped together with generous breathing room between columns */}
+          <div className="w-full md:col-span-2 grid grid-cols-2 gap-6 min-[380px]:gap-8 sm:gap-8 lg:gap-12 max-w-md sm:max-w-none mx-auto sm:mx-0 pt-1 sm:pt-0">
+            {/* Column 2: Customer Care */}
+            <div className="flex flex-col items-start text-left">
+              <h4
+                className={`font-serif font-semibold text-[#38262e] mb-2 sm:mb-3 tracking-tight whitespace-nowrap ${
+                  language === 'my'
+                    ? 'text-[12.5px] min-[360px]:text-[13px] sm:text-[15px]'
+                    : 'text-[14px] min-[360px]:text-[14.5px] sm:text-[17px]'
+                }`}
+              >
+                {t.customerCare}
+              </h4>
+              <ul className="space-y-1.5 sm:space-y-2 text-[11.5px] min-[360px]:text-[12px] sm:text-[13px] text-[#7a6870] leading-snug">
+                <li>
+                  <Link href="/about" className="hover:text-[#b73d67] transition-colors inline-block py-0.5">
+                    {t.aboutUs}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/faq" className="hover:text-[#b73d67] transition-colors inline-block py-0.5">
+                    {t.faqs}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/contact" className="hover:text-[#b73d67] transition-colors inline-block py-0.5">
+                    {t.navContact}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* Column 3: Payment & Delivery (Flush right on mobile for even edge balance) */}
+            <div className="flex flex-col items-end sm:items-start text-right sm:text-left justify-self-end sm:justify-self-start">
+              <h4
+                className={`font-serif font-semibold text-[#38262e] mb-2 sm:mb-3 tracking-tight whitespace-nowrap ${
+                  language === 'my'
+                    ? 'text-[12.5px] min-[360px]:text-[13px] sm:text-[15px]'
+                    : 'text-[14px] min-[360px]:text-[14.5px] sm:text-[17px]'
+                }`}
+              >
+                {t.paymentAndDelivery}
+              </h4>
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-end sm:items-start gap-1.5 sm:gap-2 text-[10.5px] sm:text-[12px] font-medium text-[#38262e] max-w-full">
+                <span className="bg-white border border-[#eedfe5] px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg shadow-2xs inline-flex items-center gap-1.5 text-[10.5px] sm:text-[12px] whitespace-nowrap">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#b73d67] shrink-0" />
+                  <span>{t.mobileBanking}</span>
+                </span>
+                <span className="bg-white border border-[#eedfe5] px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg shadow-2xs inline-flex items-center gap-1.5 text-[10.5px] sm:text-[12px] whitespace-nowrap">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#3b775d] shrink-0" />
+                  <span>{t.cod}</span>
+                </span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* 2. Bottom Copyright Bar - Clears bottom navigation on mobile */}
-      <div className={`border-t border-[#eedfe5] bg-white pt-3 px-5 sm:px-6 lg:px-8 ${hasBottomNav ? 'pb-[72px] md:pb-3' : 'pb-3'}`}>
-        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1 sm:gap-2 text-[11px] sm:text-[12px] text-[#7a6870] text-center sm:text-left">
+      {/* 2. Bottom Copyright Bar - Clears bottom navigation on mobile & tablet */}
+      <div className={`border-t border-[#eedfe5] bg-white py-3.5 px-5 sm:px-6 lg:px-8 ${hasBottomNav ? 'pb-[92px] lg:pb-3.5' : 'pb-3.5'}`}>
+        <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5 sm:gap-2 text-[11.5px] sm:text-[12px] text-[#7a6870] text-center sm:text-left">
           <p>© {new Date().getFullYear()} Pretty Corner. {t.allRightsReserved}</p>
           <p className="text-[#a4929a]">
             {t.yangonMyanmar}

@@ -99,8 +99,8 @@ export function calculatePricing(
                 matched?.slug === target ||
                 matched?.id === target ||
                 (matched?.databaseId && matched.databaseId === target))) ||
-              (promo.featuredProductIds &&
-                promo.featuredProductIds.includes(item.productId))
+            (promo.featuredProductIds &&
+              promo.featuredProductIds.includes(item.productId))
           );
           break;
         }
@@ -260,6 +260,101 @@ export function calculatePricing(
   };
 }
 
+export function isProductOutOfStock(
+  product?: Pick<Product, 'inStock' | 'stockQuantity'> | null
+): boolean {
+  if (!product) return false;
+  if (product.stockQuantity !== undefined && product.stockQuantity <= 0) {
+    return true;
+  }
+  return product.inStock === false;
+}
+
+export function findCatalogProduct(
+  products: Product[],
+  productId: string
+): Product | undefined {
+  const normalizedId = productId.trim().toLowerCase();
+  return products.find(
+    (p) =>
+      p.id.toLowerCase() === normalizedId ||
+      p.slug.toLowerCase() === normalizedId ||
+      (p.databaseId && p.databaseId.toLowerCase() === normalizedId)
+  );
+}
+
+export const DEFAULT_LOW_STOCK_THRESHOLD = 10;
+
+export interface CartAvailabilityAdjustment {
+  itemId: string;
+  productId: string;
+  name: string;
+  previousQuantity: number;
+  newQuantity: number;
+  availableStock: number;
+}
+
+export function getAvailableStock(
+  product?: Pick<Product, 'inStock' | 'stockQuantity'> | null
+): number | undefined {
+  if (!product) return undefined;
+  if (product.inStock === false) return 0;
+  if (typeof product.stockQuantity === 'number' && Number.isFinite(product.stockQuantity)) {
+    return Math.max(0, Math.floor(product.stockQuantity));
+  }
+  return undefined;
+}
+
+export function isProductLowStock(
+  product?: Pick<Product, 'inStock' | 'stockQuantity' | 'lowStockThreshold'> | null
+): boolean {
+  if (!product || isProductOutOfStock(product)) return false;
+  const available = getAvailableStock(product);
+  if (available === undefined || available <= 0) return false;
+  const threshold = product.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD;
+  return available <= threshold;
+}
+
+export function reconcileCartWithStock(
+  cart: CartItem[],
+  products: Product[]
+): {
+  updatedCart: CartItem[];
+  adjustments: CartAvailabilityAdjustment[];
+} {
+  const adjustments: CartAvailabilityAdjustment[] = [];
+  let changed = false;
+
+  const updatedCart = cart.map((item) => {
+    const catalogProduct = findCatalogProduct(products, item.productId);
+    const availableStock = getAvailableStock(catalogProduct);
+    if (availableStock === undefined || availableStock <= 0) {
+      return item;
+    }
+    if (item.quantity > availableStock) {
+      changed = true;
+      adjustments.push({
+        itemId: item.id,
+        productId: item.productId,
+        name: item.name,
+        previousQuantity: item.quantity,
+        newQuantity: availableStock,
+        availableStock,
+      });
+      return {
+        ...item,
+        quantity: availableStock,
+      };
+    }
+    return item;
+  });
+
+  return {
+    updatedCart: changed ? updatedCart : cart,
+    adjustments,
+  };
+}
+
 /**
  * Adds a product to the cart with variant selection, returning an immutable new cart array.
  */
@@ -269,22 +364,42 @@ export function addCartItem(
   sizeName?: string,
   quantity: number = 1
 ): CartItem[] {
+  if (isProductOutOfStock(product)) {
+    return cart;
+  }
+
   const chosenSize = sizeName
     ? product.sizes?.find((s) => s.name === sizeName) || product.sizes?.[0]
     : product.sizes?.[0];
 
+  if (chosenSize && !chosenSize.inStock) {
+    return cart;
+  }
+
+  const maxStock = getAvailableStock(product);
   const sizeLabel = chosenSize?.name || '';
   const itemPrice = chosenSize?.price ?? product.price;
   const itemId = buildCartItemId(product.id, sizeLabel);
   const existingIndex = cart.findIndex((item) => item.id === itemId);
 
   if (existingIndex > -1) {
+    const currentQty = cart[existingIndex].quantity;
+    const targetQty =
+      maxStock !== undefined ? Math.min(maxStock, currentQty + quantity) : currentQty + quantity;
+    if (targetQty <= currentQty) {
+      return cart;
+    }
     const updated = [...cart];
     updated[existingIndex] = {
       ...updated[existingIndex],
-      quantity: updated[existingIndex].quantity + quantity,
+      quantity: targetQty,
     };
     return updated;
+  }
+
+  const initialQty = maxStock !== undefined ? Math.min(maxStock, quantity) : quantity;
+  if (initialQty <= 0) {
+    return cart;
   }
 
   return [
@@ -295,7 +410,7 @@ export function addCartItem(
       name: product.name,
       size: sizeLabel,
       price: itemPrice,
-      quantity,
+      quantity: initialQty,
       image: product.image,
       category: product.category,
     },
@@ -308,12 +423,16 @@ export function addCartItem(
 export function updateCartItemQuantity(
   cart: CartItem[],
   itemId: string,
-  delta: number
+  delta: number,
+  maxQuantity?: number
 ): CartItem[] {
   return cart
     .map((item) => {
       if (item.id === itemId) {
-        const newQty = item.quantity + delta;
+        let newQty = item.quantity + delta;
+        if (delta > 0 && maxQuantity !== undefined) {
+          newQty = Math.min(maxQuantity, newQty);
+        }
         return newQty > 0 ? { ...item, quantity: newQty } : null;
       }
       return item;
