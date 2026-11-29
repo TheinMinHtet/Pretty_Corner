@@ -502,9 +502,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const createOrder = async (orderData: Omit<Order, 'id' | 'createdAt'>): Promise<Order> => {
+    const effectiveAppliedPromo =
+      appliedPromo && pricing.discountAmount > 0 ? appliedPromo : null;
     const result = await processOrderSubmission(
       orderData,
-      appliedPromo,
+      effectiveAppliedPromo,
       repo
     );
 

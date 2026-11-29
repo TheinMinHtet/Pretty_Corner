@@ -469,7 +469,7 @@ describe('CartEngine', () => {
       assert.match(res.message, /qualifying.*items/i);
     });
 
-    test('rejects promo code if qualifying items subtotal is below minimumOrderAmount', () => {
+    test('allows targeted promo when total cart subtotal meets minimumOrderAmount and rejects when below', () => {
       const thresholdPromo: Promotion = {
         id: 'p-thresh',
         code: 'MINSERUM',
@@ -483,23 +483,31 @@ describe('CartEngine', () => {
         minimumOrderAmount: 100000,
       };
 
-      // Cart has 1 serum (30,000 MMK) + 1 hair dryer (80,000 MMK) = total 110,000 MMK
-      // Total cart >= 100,000, BUT qualifying serum subtotal is 30,000 (< 100,000)
+      // Cart has 1 serum (30,000 MMK) + 1 hair dryer (80,000 MMK) = total 110,000 MMK >= 100,000
       const mixedCart: CartItem[] = [
         { ...cartItems[0], quantity: 1, price: 30000 },
         cartItems[1], // 80,000
       ];
 
-      const res = validatePromoCode(
+      const resAllowed = validatePromoCode(
         'MINSERUM',
         [thresholdPromo],
         'en',
         mixedCart,
         sampleProducts
       );
+      assert.equal(resAllowed.success, true);
 
-      assert.equal(res.success, false);
-      assert.match(res.message, /minimum order amount.*qualifying promotional items/i);
+      // Cart with only 1 serum (30,000 MMK < 100,000) is rejected
+      const resRejected = validatePromoCode(
+        'MINSERUM',
+        [thresholdPromo],
+        'en',
+        [{ ...cartItems[0], quantity: 1, price: 30000 }],
+        sampleProducts
+      );
+      assert.equal(resRejected.success, false);
+      assert.match(resRejected.message, /minimum order amount/i);
     });
   });
 

@@ -383,16 +383,24 @@ export async function POST(request: NextRequest) {
     promoDiscount = pricing.discountAmount;
     const finalTotal = pricing.grandTotal;
 
-    // Check minimum order amount if promo was applied
-    const promoBasis =
-      matchedPromo?.targetType === 'ENTIRE_STORE'
-        ? pricing.subtotal
-        : pricing.promoSubtotal;
+    // Check target eligibility first, then minimum order subtotal against full bag subtotal
+    if (matchedPromo && pricing.promoSubtotal <= 0) {
+      if (promoToRollback) {
+        await client.rpc('decrement_promotion_usage', { p_id: promoToRollback });
+        promoToRollback = null;
+      }
+      return NextResponse.json(
+        {
+          error: `No items in your bag qualify for promo code ${matchedPromo.code}. Please add qualifying promotional items to redeem this discount.`,
+        },
+        { status: 400, headers: corsHeaders() }
+      );
+    }
 
     if (
       matchedPromo &&
       matchedPromo.minimumOrderAmount &&
-      promoBasis < matchedPromo.minimumOrderAmount
+      pricing.subtotal < matchedPromo.minimumOrderAmount
     ) {
       if (promoToRollback) {
         await client.rpc('decrement_promotion_usage', { p_id: promoToRollback });
@@ -400,7 +408,7 @@ export async function POST(request: NextRequest) {
       }
       return NextResponse.json(
         {
-          error: `Minimum order amount of ${matchedPromo.minimumOrderAmount.toLocaleString()} MMK for qualifying promotional items is required to use promo code ${matchedPromo.code}.`,
+          error: `Minimum order amount of ${matchedPromo.minimumOrderAmount.toLocaleString()} MMK is required to use promo code ${matchedPromo.code}.`,
         },
         { status: 400, headers: corsHeaders() }
       );
