@@ -80,9 +80,26 @@ export default function HelpAndContactPage() {
                   </svg>
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[10.5px] sm:text-[11px] text-[#7a6870] uppercase font-bold">{language === 'my' ? 'ဖုန်းဟော့လိုင်း' : 'Hotline Phone'}</p>
-                  <a href="tel:09967638888" className="font-semibold hover:text-[#b73d67] transition-colors block">
-                    09 967 638 888
+                  <p className="text-[10.5px] sm:text-[11px] text-[#7a6870] uppercase font-bold">{language === 'my' ? 'ဖုန်းနံပါတ်' : 'Phone'}</p>
+                  <p className="font-semibold break-words">
+                    <a href="tel:09967638888" className="hover:text-[#b73d67] transition-colors">09967638888</a>
+                    {' / '}
+                    <a href="tel:09783519734" className="hover:text-[#b73d67] transition-colors">09783519734</a>
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <span className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-[#b73d67] shadow-xs shrink-0 mt-0.5">
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+                    <polyline points="22,6 12,13 2,6" />
+                  </svg>
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[10.5px] sm:text-[11px] text-[#7a6870] uppercase font-bold">{language === 'my' ? 'အီးမေးလ်' : 'Email'}</p>
+                  <a href="mailto:Prettycornershop777@gmail.com" className="font-semibold hover:text-[#b73d67] transition-colors break-all block">
+                    Prettycornershop777@gmail.com
                   </a>
                 </div>
               </div>
@@ -90,26 +107,14 @@ export default function HelpAndContactPage() {
               <div className="flex items-start gap-3">
                 <span className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-[#b73d67] shadow-xs shrink-0 mt-0.5">
                   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z" />
+                    <circle cx="12" cy="10" r="3" />
                   </svg>
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[10.5px] sm:text-[11px] text-[#7a6870] uppercase font-bold">Viber & Telegram</p>
-                  <p className="font-semibold">@prettycorner_mm</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <span className="w-8 h-8 rounded-full bg-white flex items-center justify-center text-[#b73d67] shadow-xs shrink-0 mt-0.5">
-                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <circle cx="12" cy="12" r="10" />
-                    <polyline points="12 6 12 12 16 14" />
-                  </svg>
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[10.5px] sm:text-[11px] text-[#7a6870] uppercase font-bold">{language === 'my' ? 'ဝန်ဆောင်မှုပေးချိန်' : 'Operating Hours'}</p>
+                  <p className="text-[10.5px] sm:text-[11px] text-[#7a6870] uppercase font-bold">{language === 'my' ? 'ဆိုင်လိပ်စာ' : 'Address'}</p>
                   <p className="font-semibold text-[12px] min-[360px]:text-[13px] sm:text-[14px] leading-snug break-words">
-                    {language === 'my' ? 'တနင်္လာ မှ တနင်္ဂနွေ · နံနက် ၉:၀၀ မှ ည ၈:၀၀ အထိ' : 'Monday – Sunday · 9:00 AM – 8:00 PM'}
+                    2C-5, 72th street, Nawaday Garden Housing, Hlaing Thar Yar Tsp, Yangon
                   </p>
                 </div>
               </div>
