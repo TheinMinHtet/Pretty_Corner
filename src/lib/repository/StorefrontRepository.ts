@@ -105,8 +105,8 @@ interface SupabasePromotionRow {
 
 function mapProductRow(row: SupabaseProductRow): Product {
   const cat = Array.isArray(row.categories) ? row.categories[0] : row.categories;
-  const categorySlug = cat?.slug || 'skincare';
-  const categoryName = cat?.name || 'Skincare';
+  const categorySlug = cat?.slug || 'uncategorized';
+  const categoryName = cat?.name || 'Uncategorized';
   const galleryList = Array.isArray(row.gallery) && row.gallery.length > 0
     ? row.gallery
     : [row.main_image];
@@ -166,35 +166,55 @@ function mapOrderRow(data: SupabaseOrderRow): Order {
  */
 export class HttpAndSupabaseRepositoryAdapter implements StorefrontRepository {
   async getCategories(): Promise<StorefrontCategory[]> {
-    // 1. Try external API
-    try {
-      const baseUrl = getApiBaseUrl();
-      const res = await fetch(`${baseUrl}/api/categories?audience=storefront`, { cache: 'no-store' });
-      if (res.ok) {
-        const json = await res.json();
-        if (Array.isArray(json.categories)) {
-          return json.categories.filter((c: StorefrontCategory) => c.active !== false);
+    // 1. Try external API only if explicitly configured
+    if (process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL) {
+      try {
+        const baseUrl = getApiBaseUrl();
+        const res = await fetch(`${baseUrl}/api/categories?audience=storefront`, { cache: 'no-store' });
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json.categories)) {
+            return json.categories.filter((c: StorefrontCategory) => c.active !== false);
+          }
         }
-      }
-    } catch {}
+      } catch {}
+    }
 
-    // 2. Query Supabase
+    // 2. Query Supabase with graceful column fallbacks
     try {
       if (supabase) {
         const { data, error } = await supabase
           .from('categories')
-          .select('id, name, slug, description, is_active')
-          .eq('is_active', true)
-          .order('created_at', { ascending: true });
+          .select('id, name, slug, is_active')
+          .order('name', { ascending: true });
 
         if (!error && Array.isArray(data)) {
-          return data.map((row) => ({
-            id: row.id,
-            name: row.name,
-            slug: row.slug,
-            description: row.description ?? '',
-            active: row.is_active !== false,
-          }));
+          return data
+            .filter((row) => row.is_active !== false)
+            .map((row) => ({
+              id: row.id,
+              name: row.name,
+              slug: row.slug,
+              description: '',
+              active: row.is_active !== false,
+            }));
+        }
+
+        // Fallback if is_active column is absent
+        if (error) {
+          const fallback = await supabase
+            .from('categories')
+            .select('id, name, slug')
+            .order('name', { ascending: true });
+          if (!fallback.error && Array.isArray(fallback.data)) {
+            return fallback.data.map((row) => ({
+              id: row.id,
+              name: row.name,
+              slug: row.slug,
+              description: '',
+              active: true,
+            }));
+          }
         }
       }
     } catch (err) {
@@ -599,35 +619,55 @@ export class InMemoryStorefrontRepository implements StorefrontRepository {
   }
 
   async getCategories(): Promise<StorefrontCategory[]> {
-    // 1. Try external API
-    try {
-      const baseUrl = getApiBaseUrl();
-      const res = await fetch(`${baseUrl}/api/categories?audience=storefront`, { cache: 'no-store' });
-      if (res.ok) {
-        const json = await res.json();
-        if (Array.isArray(json.categories)) {
-          return json.categories.filter((c: StorefrontCategory) => c.active !== false);
+    // 1. Try external API only if explicitly configured
+    if (process.env.NEXT_PUBLIC_API_BASE_URL || process.env.API_BASE_URL) {
+      try {
+        const baseUrl = getApiBaseUrl();
+        const res = await fetch(`${baseUrl}/api/categories?audience=storefront`, { cache: 'no-store' });
+        if (res.ok) {
+          const json = await res.json();
+          if (Array.isArray(json.categories)) {
+            return json.categories.filter((c: StorefrontCategory) => c.active !== false);
+          }
         }
-      }
-    } catch {}
+      } catch {}
+    }
 
-    // 2. Query Supabase
+    // 2. Query Supabase with graceful column fallbacks
     try {
       if (supabase) {
         const { data, error } = await supabase
           .from('categories')
-          .select('id, name, slug, description, is_active')
-          .eq('is_active', true)
-          .order('created_at', { ascending: true });
+          .select('id, name, slug, is_active')
+          .order('name', { ascending: true });
 
         if (!error && Array.isArray(data)) {
-          return data.map((row) => ({
-            id: row.id,
-            name: row.name,
-            slug: row.slug,
-            description: row.description ?? '',
-            active: row.is_active !== false,
-          }));
+          return data
+            .filter((row) => row.is_active !== false)
+            .map((row) => ({
+              id: row.id,
+              name: row.name,
+              slug: row.slug,
+              description: '',
+              active: row.is_active !== false,
+            }));
+        }
+
+        // Fallback if is_active column is absent
+        if (error) {
+          const fallback = await supabase
+            .from('categories')
+            .select('id, name, slug')
+            .order('name', { ascending: true });
+          if (!fallback.error && Array.isArray(fallback.data)) {
+            return fallback.data.map((row) => ({
+              id: row.id,
+              name: row.name,
+              slug: row.slug,
+              description: '',
+              active: true,
+            }));
+          }
         }
       }
     } catch (err) {

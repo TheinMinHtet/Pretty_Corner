@@ -23,7 +23,7 @@ const ProductCardStepper = dynamic(() => import('@/components/ProductCardStepper
 
 function ShopContent() {
   const searchParams = useSearchParams();
-  const { products, productsLoading, promotions, activeCategorySlugs, t, language } = useStore();
+  const { products, productsLoading, promotions, categories, activeCategorySlugs, t, language } = useStore();
 
   const categoryParam = searchParams.get('category') || 'all';
   const queryParam = searchParams.get('q') || '';
@@ -130,84 +130,87 @@ function ShopContent() {
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
 
   const categoriesList = useMemo(() => {
-    const staticCats = [
-      {
-        id: 'all',
-        label: t.catAll,
-        description: language === 'my' ? 'အလှအပ၊ အီလက်ထရောနစ်နှင့် လူနေမှုအသုံးအဆောင် ပစ္စည်းအားလုံး' : 'Explore full catalog across beauty, tech & variety',
-        count: products.length,
-        aliases: ['all', 'everything', 'catalog', 'products', 'store', 'အားလုံး'],
-      },
-      {
-        id: 'electrical',
+    const metaBySlug: Record<string, { label: string; description: string; aliases: string[] }> = {
+      electrical: {
         label: t.catElectrical,
         description: language === 'my' ? 'အလှအပသုံး ပစ္စည်းများ၊ LED မှန်နှင့် စမတ်အသုံးအဆောင်များ' : 'Sonic beauty tech, touch LED mirrors & smart humidifiers',
-        count: products.filter((p) => p.category === 'electrical').length,
         aliases: ['electrical', 'electronics', 'gadget', 'gadgets', 'tech', 'device', 'devices', 'mirror', 'humidifier', 'sonic'],
       },
-      {
-        id: 'skincare',
+      skincare: {
         label: t.catSkincare,
         description: language === 'my' ? 'အသားအရေကြည်လင် အစိုဓာတ်ထိန်း ဆီရမ်၊ ခရင်မ်နှင့် နေလောင်ကာ' : 'Gentle barrier serums, moisturizers & UV daily defense',
-        count: products.filter((p) => p.category === 'skincare').length,
         aliases: ['skincare', 'skin', 'serum', 'cream', 'moisturizer', 'barrier', 'sunscreen', 'uv', 'cleanser'],
       },
-      {
-        id: 'makeup',
+      makeup: {
         label: t.catMakeup,
         description: language === 'my' ? 'ပါးနီ၊ နှုတ်ခမ်းနီနှင့် နေ့စဉ်လိမ်း မိတ်ကပ်ပစ္စည်းများ' : 'Breathable cheek tints, lip glazes & complexion picks',
-        count: products.filter((p) => p.category === 'makeup').length,
         aliases: ['makeup', 'cosmetics', 'tint', 'lip', 'blush', 'cheek', 'glaze', 'complexion'],
       },
-      {
-        id: 'lifestyle',
+      lifestyle: {
         label: t.catLifestyle,
         description: language === 'my' ? 'ပိုးသားဆံပင်စည်းကြိုး၊ ရေဗူးနှင့် နေ့စဉ်လူနေမှုအသုံးအဆောင်များ' : 'Silk hair accessories, vacuum tumblers & daily finds',
-        count: products.filter((p) => p.category === 'lifestyle').length,
         aliases: ['lifestyle', 'variety', 'tumbler', 'hair', 'scrunchie', 'accessories', 'everyday'],
       },
-      {
-        id: 'lenses',
+      lenses: {
         label: t.catLenses,
         description: language === 'my' ? 'မျက်စိသက်တောင့်သက်သာရှိစေမည့် နေ့စဉ်နှင့် လစဉ်သုံး မျက်ကပ်မှန်များ' : 'Hydrated daily and monthly comfort beauty lenses',
-        count: products.filter((p) => p.category === 'lenses').length,
         aliases: ['lenses', 'lens', 'contact lens', 'contact lenses', 'eyes', 'eye'],
       },
-      {
-        id: 'more',
+      more: {
         label: t.catMore,
         description: language === 'my' ? 'ပိုးသားအသုံးအဆောင်နှင့် အလှပြင်ကိရိယာများ' : 'Pure silk ties, beauty tools & thoughtful additions',
-        count: products.filter((p) => p.category === 'more').length,
         aliases: ['more', 'accessories', 'tools', 'silk', 'additions'],
       },
-    ];
+    };
 
-    const activeSlugSet = activeCategorySlugs ? new Set(activeCategorySlugs) : null;
-    const filteredStatic = activeSlugSet
-      ? staticCats.filter((c) => c.id === 'all' || activeSlugSet.has(c.id))
-      : staticCats;
+    const allTab = {
+      id: 'all',
+      label: t.catAll,
+      description: language === 'my' ? 'အလှအပ၊ အီလက်ထရောနစ်နှင့် လူနေမှုအသုံးအဆောင် ပစ္စည်းအားလုံး' : 'Explore full catalog across beauty, tech & variety',
+      count: products.length,
+      aliases: ['all', 'everything', 'catalog', 'products', 'store', 'အားလုံး'],
+    };
 
-    // Discover any additional categories dynamically created by admin
-    const knownSlugs = new Set(filteredStatic.map((c) => c.id));
-    const dynamicCats: typeof staticCats = [];
+    const dbCats: Array<{ id: string; label: string; description: string; count: number; aliases: string[] }> = [];
+    const seenSlugs = new Set<string>(['all']);
 
-    products.forEach((p) => {
-      const catSlug = (p.category || '').trim().toLowerCase();
-      if (catSlug && !knownSlugs.has(catSlug) && (!activeSlugSet || activeSlugSet.has(catSlug))) {
-        knownSlugs.add(catSlug);
-        const displayName = p.subcategory || (catSlug.charAt(0).toUpperCase() + catSlug.slice(1));
-        dynamicCats.push({
-          id: catSlug,
+    // Use live database categories when loaded
+    if (categories.length > 0) {
+      categories.forEach((cat) => {
+        const slug = (cat.slug || '').trim().toLowerCase();
+        if (!slug || seenSlugs.has(slug) || cat.active === false) return;
+        seenSlugs.add(slug);
+        const meta = metaBySlug[slug];
+        const displayName = cat.name || meta?.label || (slug.charAt(0).toUpperCase() + slug.slice(1));
+        dbCats.push({
+          id: slug,
           label: displayName,
-          description: displayName,
-          count: products.filter((item) => (item.category || '').toLowerCase() === catSlug).length,
-          aliases: [catSlug, displayName.toLowerCase()],
+          description: cat.description || meta?.description || displayName,
+          count: products.filter((p) => (p.category || '').toLowerCase() === slug).length,
+          aliases: Array.from(new Set([slug, displayName.toLowerCase(), ...(meta?.aliases || [])])),
         });
-      }
-    });
+      });
+    } else if (activeCategorySlugs === null) {
+      // Initial pre-fetch fallback: derive only from loaded products
+      products.forEach((p) => {
+        const slug = (p.category || '').trim().toLowerCase();
+        if (slug && slug !== 'uncategorized' && !seenSlugs.has(slug)) {
+          seenSlugs.add(slug);
+          const meta = metaBySlug[slug];
+          const displayName = p.subcategory || meta?.label || (slug.charAt(0).toUpperCase() + slug.slice(1));
+          dbCats.push({
+            id: slug,
+            label: displayName,
+            description: meta?.description || displayName,
+            count: products.filter((item) => (item.category || '').toLowerCase() === slug).length,
+            aliases: Array.from(new Set([slug, displayName.toLowerCase(), ...(meta?.aliases || [])])),
+          });
+        }
+      });
+    }
 
-    return [...filteredStatic, ...dynamicCats];
-  }, [products, activeCategorySlugs, t, language]);
+    return [allTab, ...dbCats];
+  }, [products, categories, activeCategorySlugs, t, language]);
 
   const visibleCategories = useMemo(() => {
     const top5 = categoriesList.slice(0, 5);

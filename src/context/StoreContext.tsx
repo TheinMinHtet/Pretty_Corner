@@ -235,7 +235,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const refreshCategories = useCallback(async () => {
     try {
       const fetched = await repo.getCategories();
-      if (Array.isArray(fetched) && fetched.length > 0) {
+      if (Array.isArray(fetched)) {
         setCategories(fetched);
         setActiveCategorySlugs(
           fetched
