@@ -252,10 +252,10 @@ export default function HomePage() {
           {/* Address Card Image */}
           <div className="w-full md:max-w-2xl bg-white rounded-[20px] sm:rounded-xl shadow-xs overflow-hidden border border-[#eedfe5]/80">
             <LazyImage
-              src="/assets/address-card-demo.png"
-              alt="Pretty Corner Address Card"
-              width={700}
-              height={260}
+              src="/assets/address-card.jpg"
+              alt="Pretty Corner Shop Address Card"
+              width={1024}
+              height={571}
               className="w-full h-auto object-contain block"
               priority={false}
             />
